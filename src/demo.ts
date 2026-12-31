@@ -1,6 +1,7 @@
 // Hotel CONTOH untuk `npm run build:contoh`, dipakai selama belum ada hotel yang berjualan. Tidak ikut pada build biasa.
 // Bentuk datanya sama dengan API PMS, jadi halaman tidak perlu tahu bedanya.
 import type { Category, Facility, Hit, Hotel, Meal, Offer, Problem, RoomType } from './data.ts';
+import { facilityText } from './data.ts';
 import credits from './contoh/kredit.json';
 import { addDays, nights as countNights, today, weekday } from './format.ts';
 import type { Stay } from './stay.ts';
@@ -28,16 +29,21 @@ type Rate = { id: string; name: string; meal: Meal; price: number; room: RoomTyp
 type Demo = Omit<Hotel, 'offers' | 'best' | 'today'> & { rates: Rate[] };
 
 const round = (n: number) => Math.round(n / 5000) * 5000;
+const group = (title: string, ...labels: string[]) => ({ title, items: labels.map((label) => ({ key: null, label })) });
+const roomHas = (large: boolean) => [
+  group('Kenyamanan', 'Jendela', 'Lemari pakaian', 'Kamar bebas rokok', ...(large ? ['Balkon atau teras', 'Sofa atau ruang duduk'] : [])),
+  group('Kamar mandi', 'Kamar mandi dalam', 'Air panas', 'Shower', 'Handuk', 'Perlengkapan mandi'), group('Hiburan dan kerja', 'Wi-Fi di kamar', 'TV', 'Meja kerja'), group('Makan dan minum', 'Air minum gratis', 'Teko listrik'),
+];
 const hotels: Demo[] = seeds.map(([slug, name, city, area, category, price, facilities, summary, description, shots]) => {
   const list = facilities.split(' ') as Facility[], [outside, ...inside] = shots.split(' ') as [string, ...string[]];
   const rooms: [RoomType, number][] = [
-    [{ id: `${slug}-standar`, name: 'Kamar Standar', description: 'Kamar ringkas dengan kamar mandi dalam.', beds: '1 kasur besar', sizeM2: 20, maxAdults: 2, maxChildren: 0 }, price],
-    [{ id: `${slug}-deluxe`, name: 'Kamar Deluxe', description: 'Lebih luas, dengan tempat duduk di dekat jendela.', beds: '1 kasur besar atau 2 kasur kecil', sizeM2: 28, maxAdults: 2, maxChildren: 1 }, round(price * 1.35)],
+    [{ id: `${slug}-standar`, name: 'Kamar Standar', description: 'Kamar ringkas dengan kamar mandi dalam.', beds: '1 kasur besar', sizeM2: 20, maxAdults: 2, maxChildren: 0, facilityGroups: roomHas(false) }, price],
+    [{ id: `${slug}-deluxe`, name: 'Kamar Deluxe', description: 'Lebih luas, dengan tempat duduk di dekat jendela.', beds: '1 kasur besar atau 2 kasur kecil', sizeM2: 28, maxAdults: 2, maxChildren: 1, facilityGroups: roomHas(true) }, round(price * 1.35)],
   ];
-  if (list.includes('keluarga')) rooms.push([{ id: `${slug}-keluarga`, name: 'Kamar Keluarga', description: 'Dua area tidur untuk orang tua dan anak.', beds: '1 kasur besar dan 2 kasur kecil', sizeM2: 40, maxAdults: 4, maxChildren: 2 }, round(price * 1.9)]);
+  if (list.includes('keluarga')) rooms.push([{ id: `${slug}-keluarga`, name: 'Kamar Keluarga', description: 'Dua area tidur untuk orang tua dan anak.', beds: '1 kasur besar dan 2 kasur kecil', sizeM2: 40, maxAdults: 4, maxChildren: 2, facilityGroups: roomHas(true) }, round(price * 1.9)]);
   const extra = [list.includes('kolam') && (category === 'pantai' ? 'palem' : 'kolam'), list.includes('restoran') && 'makan'].filter((x): x is string => Boolean(x));
   return {
-    slug, name, city, area, category, summary, description, facilities: list, houseRules: null, freeCancelDays: 1, address: `${area} (alamat contoh)`, phone: '', checkIn: '14:00', checkOut: '12:00',
+    slug, name, city, area, category, summary, description, facilities: list, facilityGroups: [group('Umum', ...list.filter((f) => f !== 'ac').map((f) => facilityText[f])), group('Layanan', 'Resepsionis 24 jam', 'Penitipan koper', 'Laundry')], houseRules: null, freeCancelDays: 1, address: `${area} (alamat contoh)`, phone: '', checkIn: '14:00', checkOut: '12:00',
     rooms: rooms.map(([r]) => r),
     photos: [{ url: photo(outside), roomTypeId: null }, ...extra.map((x) => ({ url: photo(x), roomTypeId: null })), ...inside.slice(0, rooms.length).map((x, i) => ({ url: photo(x), roomTypeId: rooms[i]![0].id }))],
     rates: rooms.flatMap(([room, base]): Rate[] => [{ id: `${room.id}-kamar`, name: 'Kamar saja', meal: 'room_only', price: base, room }, { id: `${room.id}-sarapan`, name: 'Dengan sarapan', meal: 'breakfast', price: base + 75_000, room }]),

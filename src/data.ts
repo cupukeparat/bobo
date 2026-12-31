@@ -12,11 +12,14 @@ export type Offer = {
   nightly: number; total: number | null; nights: { date: string; total: number }[];
   left: number | null; minStay: number | null; problem: Problem | null;
 };
-type Card = { slug: string; name: string; city: string; area: string | null; category: Category; summary: string; facilities: Facility[] };
+/** Kelompok fasilitas dengan nama dari PMS. `key` null = isian bebas hotel. */
+export type FacilityGroup = { title: string; items: { key: string | null; label: string }[] };
+/** `facilities` berisi semua kunci milik hotel dan kamarnya; hanya sebagian punya saringan (`facilityText`). */
+type Card = { slug: string; name: string; city: string; area: string | null; category: Category; summary: string; facilities: string[] };
 export type Hit = Card & { photos: string[]; best: Offer | null };
-export type RoomType = { id: string; name: string; description: string | null; beds: string | null; sizeM2: number | null; maxAdults: number; maxChildren: number };
+export type RoomType = { id: string; name: string; description: string | null; beds: string | null; sizeM2: number | null; maxAdults: number; maxChildren: number; facilityGroups: FacilityGroup[] };
 export type Hotel = Card & {
-  description: string; houseRules: string | null; freeCancelDays: number | null; today: string; address: string; phone: string; checkIn: string; checkOut: string;
+  facilityGroups: FacilityGroup[]; description: string; houseRules: string | null; freeCancelDays: number | null; today: string; address: string; phone: string; checkIn: string; checkOut: string;
   photos: { url: string; roomTypeId: string | null }[]; rooms: RoomType[]; offers: Offer[]; best: Offer | null;
 };
 export type Booking = {

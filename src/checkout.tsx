@@ -6,6 +6,7 @@ import { Breakdown, cancelText, NotFound, offerName } from './hotel.tsx';
 import { Icon } from './icons.tsx';
 import { place } from './list.tsx';
 import { Failed, Loading, useLoad } from './load.tsx';
+import { DEMO } from './mode.ts';
 import { go, Link, useUrl } from './router.tsx';
 import { guestText, readStay, stayQuery } from './stay.ts';
 
@@ -17,7 +18,7 @@ const fields: [keyof Guest, string, string, string, string][] = [
 
 export function CheckoutPage({ slug }: { slug: string }) {
   const { url, query } = useUrl(), stay = readStay(query), { data: hotel, fresh, failed, retry } = useLoad(() => getHotel(slug, stay), url);
-  const [guest, setGuest] = useState<Guest>({ name: '', phone: '', email: '', notes: '' }), [errors, setErrors] = useState<Partial<Record<keyof Guest, string>>>({}), [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
+  const [guest, setGuest] = useState<Guest>({ name: '', phone: '', email: '', notes: '' }), [errors, setErrors] = useState<Partial<Record<keyof Guest, string>>>({}), [busy, setBusy] = useState(false), [problem, setProblem] = useState(''), [ended, setEnded] = useState(false);
   // Satu kunci untuk satu pesanan: mengirim ulang setelah koneksi putus tidak membuat pesanan kedua.
   const token = useRef('');
   useEffect(() => { document.title = 'Lengkapi pesanan | bobo'; }, []);
@@ -33,6 +34,7 @@ export function CheckoutPage({ slug }: { slug: string }) {
     const found = checkGuest(guest); setErrors(found);
     const first = fields.find(([k]) => found[k]);
     if (first) { document.getElementById(`tamu-${first[0]}`)?.focus(); return; }
+    if (DEMO) { setEnded(true); scrollTo(0, 0); return; }
     setBusy(true); setProblem(''); token.current ||= newToken();
     try {
       await book(slug, {
@@ -45,6 +47,7 @@ export function CheckoutPage({ slug }: { slug: string }) {
       if (err instanceof ApiError && ['price_changed', 'not_available'].includes(err.code)) retry();
     }
   };
+  if (ended) return <main id="isi"><div className="empty" role="status"><h1>Ini akhir dari contoh pemesanan</h1><p>Tidak ada kamar yang dipesan, dan data yang Anda isi tidak dikirim ke mana pun.</p><Link className="btn dark" to="/">Kembali ke beranda</Link></div></main>;
   return <main id="isi" tabIndex={-1} className="checkout">
     <div className="title"><Link className="round" to={back} aria-label="Kembali ke hotel"><Icon name="left" size={18} /></Link><h1>Lengkapi pesanan</h1></div>
     <div className="columns">

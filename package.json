@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
     "build": "tsc --noEmit && vite build",
+    "build:contoh": "tsc --noEmit && vite build --mode contoh",
+    "dev:contoh": "vite --port 5175 --mode contoh",
     "preview": "vite preview --port 5175"
   },
   "dependencies": {

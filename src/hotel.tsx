@@ -4,6 +4,7 @@ import { addDays, dateFull, dayMonth, rupiah } from './format.ts';
 import { Icon } from './icons.tsx';
 import { Heart, place } from './list.tsx';
 import { Failed, Loading, useLoad } from './load.tsx';
+import { DEMO } from './mode.ts';
 import { go, Link, useUrl } from './router.tsx';
 import { Calendar, Guests, Sheet, useDismiss, useMedia } from './search.tsx';
 import { guestText, readStay, stayQuery, type Stay } from './stay.ts';
@@ -21,12 +22,12 @@ export const offerName = (h: Hotel, o: Offer) => `${h.rooms.find((r) => r.id ===
 // Panel bisa terbuka di bawah tepi layar; geser secukupnya supaya terlihat utuh.
 const showAll = (el: HTMLDivElement | null) => { el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
 
-export function Breakdown({ offer }: { offer: Offer }) {
+export function Breakdown({ offer, total = true }: { offer: Offer; total?: boolean }) {
   // Malam dengan harga sama digabung menjadi satu baris.
   const groups = new Map<number, number>();
   for (const d of offer.nights) groups.set(d.total, (groups.get(d.total) ?? 0) + 1);
   return <dl className="sum">{[...groups].map(([price, n]) => <div key={price}><dt>{rupiah(price)} × {n} malam</dt><dd>{rupiah(price * n)}</dd></div>)}
-    <div className="total"><dt>Total<small>Sudah termasuk pajak dan layanan</small></dt><dd>{rupiah(offer.total ?? 0)}</dd></div></dl>;
+    {total && <div className="total"><dt>Total<small>Sudah termasuk pajak dan layanan</small></dt><dd>{rupiah(offer.total ?? 0)}</dd></div>}</dl>;
 }
 
 function Room({ hotel, room, stay, chosen, onChoose }: { hotel: Hotel; room: RoomType; stay: Stay; chosen?: string; onChoose: (id: string) => void }) {
@@ -43,7 +44,7 @@ function Room({ hotel, room, stay, chosen, onChoose }: { hotel: Hotel; room: Roo
 export function HotelPage({ slug }: { slug: string }) {
   const { url, path, query } = useUrl(), stay = readStay(query);
   const { data: hotel, fresh, failed, retry } = useLoad(() => getHotel(slug, stay), `${slug}${stayQuery(stay)}`);
-  const [dates, setDates] = useState({ from: stay.from, to: stay.to }), [open, setOpen] = useState<'dates' | 'guests' | null>(null), [gallery, setGallery] = useState(false);
+  const [dates, setDates] = useState({ from: stay.from, to: stay.to }), [open, setOpen] = useState<'dates' | 'guests' | null>(null), [sheet, setSheet] = useState<'dates' | 'guests' | null>(null), [gallery, setGallery] = useState(false);
   const narrow = useMedia('(max-width: 940px)'), oneMonth = useMedia('(max-width: 760px)'), box = useDismiss(open !== null && !narrow, () => setOpen(null));
   useEffect(() => { if (hotel) document.title = `${hotel.name}, ${hotel.city} | bobo`; }, [hotel]);
   useEffect(() => { setDates({ from: stay.from, to: stay.to }); }, [url]);
@@ -56,33 +57,37 @@ export function HotelPage({ slug }: { slug: string }) {
   const pickDates = (d: { from: string; to: string }) => { setDates(d); if (d.to) set(d); };
   const clearDates = () => { setDates({ from: '', to: '' }); set({ from: '', to: '' }); };
   const calendar = <Calendar stay={{ ...stay, ...dates }} months={oneMonth ? 1 : 2} onChange={pickDates} />;
-  const openDates = () => { if (narrow) document.getElementById('tanggal')?.scrollIntoView({ behavior: 'smooth' }); else setOpen('dates'); };
+  const openDates = () => { if (narrow) setSheet('dates'); else setOpen('dates'); };
+  const share = () => { navigator.share({ title: hotel.name, url: location.href }).catch(() => {}); };
   const book = () => { if (!best || !fresh) return; if (stay.from) go(`/pesan/${slug}${stayQuery(stay, { harga: best.ratePlanId })}`); else openDates(); };
-  const price = !fresh ? <span role="status">Menghitung harga…</span> : !best ? <b>Tidak tersedia</b> : best.total !== null ? <><b>{rupiah(best.total)}</b><span> untuk {best.nights.length} malam</span></> : <><small>Mulai </small><b>{rupiah(best.nightly)}</b><span> per malam</span></>;
+  const price = !fresh ? <span role="status">Menghitung harga…</span> : !best ? <b>Tidak tersedia</b> : best.total !== null ? <><small>Total {best.nights.length} malam</small><b>{rupiah(best.total)}</b></> : <><small>Mulai, per malam</small><b>{rupiah(best.nightly)}</b></>;
+  const pay = <div className="pay"><div>{price}</div><button type="button" className="btn cream" disabled={!best || !fresh} onClick={book}>{stay.from ? 'Pesan' : 'Pilih tanggal'}<Icon name="arrow" size={18} /></button></div>;
   const own = hotel.photos.filter((p) => !p.roomTypeId), photos = [...own, ...hotel.photos.filter((p) => p.roomTypeId)];
   const shown = photos.length >= 5 ? 5 : photos.length >= 3 ? 3 : 1, roomName = (id: string | null) => hotel.rooms.find((r) => r.id === id)?.name ?? hotel.name;
 
   return <main id="isi" tabIndex={-1} className="hotel">
-    <div className="title"><div><h1>{hotel.name}</h1><p>{place(hotel)}</p></div><Heart hotel={hotel} text /></div>
-    <div className={`gallery g${shown}`}><button type="button" onClick={() => setGallery(true)} aria-label="Lihat semua foto">{photos.slice(0, shown).map((p, i) => <img key={p.url} src={i ? `${p.url}?size=thumb` : p.url} alt="" />)}</button>{photos.length > 1 && <span className="btn all" aria-hidden="true"><Icon name="grid" size={16} />{photos.length} foto</span>}</div>
+    <div className={`gallery g${shown}`}><button type="button" onClick={() => setGallery(true)} aria-label="Lihat semua foto">{photos.slice(0, shown).map((p, i) => <img key={p.url} src={i ? `${p.url}?size=thumb` : p.url} alt="" />)}</button>{photos.length > 1 && <span className="btn all" aria-hidden="true"><Icon name="grid" size={16} />{photos.length} foto</span>}
+      <div className="over-photo"><Link className="round" to={`/cari${stayQuery(stay)}`} aria-label="Kembali ke hasil pencarian"><Icon name="left" size={18} /></Link><Heart hotel={hotel} />{'share' in navigator && <button type="button" className="round" aria-label="Bagikan" onClick={share}><Icon name="share" size={18} /></button>}</div></div>
+    <div className="title"><div><h1>{hotel.name}</h1><p className="where"><Icon name="pin" size={16} />{place(hotel)}</p></div><Heart hotel={hotel} text /></div>
     <div className="columns">
       <div className="info">
+        <ul className="facilities">{hotel.facilities.map((f) => <li key={f}><Icon name={f} />{facilityText[f]}</li>)}<li><Icon name={hotel.category} />{categoryText[hotel.category]}</li></ul>
+        {narrow && <section className="picks">{([['dates', 'calendar', 'Tanggal menginap', stay.from ? `${dateFull(stay.from)} – ${dateFull(stay.to)}` : 'Belum dipilih'], ['guests', 'user', 'Tamu dan kamar', guestText(stay)]] as const).map(([k, icon, label, value]) => <button type="button" key={k} onClick={() => setSheet(k)}><Icon name={icon} size={20} /><span><small>{label}</small><b>{value}</b></span><em>Ubah</em></button>)}</section>}
         <section><h2>{hotel.summary}</h2><p className="prose">{hotel.description}</p></section>
-        <section><h2>Fasilitas</h2><ul className="facilities">{hotel.facilities.map((f) => <li key={f}><Icon name={f} />{facilityText[f]}</li>)}<li><Icon name={hotel.category} />{categoryText[hotel.category]}</li></ul></section>
         <section id="kamar" aria-busy={!fresh} className={fresh ? '' : 'stale'}><h2>Pilih kamar</h2><p>{stay.from ? `Harga total ${dayMonth(stay.from)} – ${dayMonth(stay.to)}, ${guestText(stay)}.` : 'Harga per malam. Pilih tanggal untuk melihat harga total dan sisa kamar.'}</p>
           {hotel.rooms.map((r) => <Room key={r.id} hotel={hotel} room={r} stay={stay} chosen={best?.ratePlanId} onChoose={(id) => set({}, id)} />)}</section>
-        <section id="tanggal"><h2>{stay.from && dates.to ? `${dateFull(stay.from)} – ${dateFull(stay.to)}` : dates.from ? 'Pilih tanggal pulang' : 'Pilih tanggal datang'}</h2>{calendar}{dates.from && <button type="button" className="text" onClick={clearDates}>Hapus tanggal</button>}</section>
-        {narrow && <section><h2>Tamu dan kamar</h2><Guests stay={stay} onChange={set} /></section>}
+        {!narrow && <section id="tanggal"><h2>{stay.from && dates.to ? `${dateFull(stay.from)} – ${dateFull(stay.to)}` : dates.from ? 'Pilih tanggal pulang' : 'Pilih tanggal datang'}</h2>{calendar}{dates.from && <button type="button" className="text" onClick={clearDates}>Hapus tanggal</button>}</section>}
         <section><h2>Aturan menginap</h2><dl className="rules"><div><dt>Datang mulai</dt><dd>{hotel.checkIn.replace(':', '.')}</dd></div><div><dt>Pulang paling lambat</dt><dd>{hotel.checkOut.replace(':', '.')}</dd></div><div><dt>Pembatalan</dt><dd>{cancelText(hotel.freeCancelDays, stay.from)}</dd></div></dl>{hotel.houseRules && <p className="prose">{hotel.houseRules}</p>}</section>
-        <section><h2>Alamat</h2><p>{hotel.address}, {hotel.city}</p><p><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name}, ${hotel.address}, ${hotel.city}`)}`} target="_blank" rel="noreferrer">Buka di Google Maps</a></p></section>
+        <ul className="facts"><li><Icon name="wallet" />Bayar di hotel saat datang</li><li><Icon name="receipt" />Harga sudah termasuk pajak dan layanan</li><li><Icon name="calendar" />{hotel.freeCancelDays === null ? 'Tidak bisa dibatalkan lewat situs' : `Batal ${cancelText(hotel.freeCancelDays, stay.from).replace('Gratis', 'gratis')}`}</li></ul>
+        <section><h2>Alamat</h2><p>{hotel.address}, {hotel.city}</p>{!DEMO && <p><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name}, ${hotel.address}, ${hotel.city}`)}`} target="_blank" rel="noreferrer">Buka di Google Maps</a></p>}</section>
       </div>
-      {!narrow && <aside><div className="book" ref={box}><p className="big">{price}</p>{best && fresh && <p className="which">{offerName(hotel, best)}</p>}
+      {!narrow && <aside><div className="book" ref={box}><h2>{best && fresh ? offerName(hotel, best) : 'Pesanan Anda'}</h2>
         <div className="pickers"><button type="button" aria-expanded={open === 'dates'} onClick={() => setOpen(open === 'dates' ? null : 'dates')}><span><b>Datang</b>{dates.from ? dateFull(dates.from) : 'Pilih tanggal'}</span><span><b>Pulang</b>{dates.to ? dateFull(dates.to) : 'Pilih tanggal'}</span></button><button type="button" aria-expanded={open === 'guests'} onClick={() => setOpen(open === 'guests' ? null : 'guests')}><span><b>Tamu</b>{guestText(stay)}</span></button></div>
         {open && <div className={`drop ${open}`} key={open} ref={showAll}>{open === 'dates' ? calendar : <Guests stay={stay} onChange={set} />}<div className="drop-foot">{open === 'dates' && <button type="button" className="text" onClick={clearDates}>Hapus tanggal</button>}<button type="button" className="btn dark" onClick={() => setOpen(null)}>Selesai</button></div></div>}
-        <button type="button" className="btn moon wide" disabled={!best || !fresh} onClick={book}>{!best ? 'Ubah tanggal atau tamu' : stay.from ? 'Lanjut memesan' : 'Pilih tanggal'}</button>
-        {best && fresh && stay.from && <Breakdown offer={best} />}</div></aside>}
+        {best && fresh && stay.from && <Breakdown offer={best} total={false} />}{pay}</div></aside>}
     </div>
-    {narrow && <div className="book-bar"><div>{price}<small>{stay.from ? `${dayMonth(stay.from)} – ${dayMonth(stay.to)}` : 'Belum pilih tanggal'}</small></div><button type="button" className="btn moon" disabled={!best || !fresh} onClick={book}>{stay.from ? 'Pesan' : 'Pilih tanggal'}</button></div>}
+    {narrow && <div className="book-bar">{pay}</div>}
+    {sheet && <Sheet title={sheet === 'dates' ? 'Tanggal menginap' : 'Tamu dan kamar'} onClose={() => { setSheet(null); setDates({ from: stay.from, to: stay.to }); }} foot={<>{sheet === 'dates' ? <button type="button" className="text" onClick={clearDates}>Hapus tanggal</button> : <span />}<button type="button" className="btn moon" disabled={sheet === 'dates' && Boolean(dates.from && !dates.to)} onClick={() => setSheet(null)}>{sheet === 'dates' && dates.from && !dates.to ? 'Pilih tanggal pulang' : 'Selesai'}</button></>}><section>{sheet === 'dates' ? calendar : <Guests stay={stay} onChange={set} />}</section></Sheet>}
     {gallery && <Sheet title={hotel.name} onClose={() => setGallery(false)}><div className="shots">{photos.map((p) => <figure key={p.url}><img src={p.url} alt={`Foto ${roomName(p.roomTypeId)}`} loading="lazy" />{p.roomTypeId && <figcaption>{roomName(p.roomTypeId)}</figcaption>}</figure>)}</div></Sheet>}
   </main>;
 }

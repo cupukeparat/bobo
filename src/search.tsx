@@ -72,23 +72,28 @@ export function Sheet({ title, onClose, children, foot }: { title: string; onClo
 }
 
 type Part = 'city' | 'dates' | 'guests';
-export function SearchBar({ stay: initial, cities }: { stay: Stay; cities: string[] }) {
-  const [stay, setStay] = useState(initial), [part, setPart] = useState<Part | null>(null), [sheet, setSheet] = useState(false);
+export function SearchBar({ stay: initial, cities, tiles = false }: { stay: Stay; cities: string[]; tiles?: boolean }) {
+  const [stay, setStay] = useState(initial), [part, setPart] = useState<Part | null>(null), [sheet, setSheet] = useState<Part | 'all' | null>(null);
   const narrow = useMedia('(max-width: 760px)');
   const ref = useDismiss(part !== null, () => setPart(null));
   const change = (s: Partial<Stay>) => setStay((old) => ({ ...old, ...s }));
   const submit = () => {
     // Tanggal datang tanpa tanggal pulang belum bisa dicari; minta dilengkapi, jangan dibuang diam-diam.
-    if (stay.from && !stay.to) { if (!narrow) setPart('dates'); return; }
-    setPart(null); setSheet(false); go(`/cari${stayQuery(stay)}`);
+    if (stay.from && !stay.to) { if (narrow) setSheet('dates'); else setPart('dates'); return; }
+    setPart(null); setSheet(null); go(`/cari${stayQuery(stay)}`);
   };
   const dates = stay.from ? `${dayMonth(stay.from)} – ${stay.to ? dayMonth(stay.to) : 'pilih pulang'}` : '';
   if (narrow) return <>
-    <button type="button" className="search-mini" onClick={() => setSheet(true)}><Icon name="search" size={20} /><span><b>{stay.city || 'Mau menginap di mana?'}</b><small>{dates || 'Pilih tanggal'} · {guestText(stay)}</small></span></button>
-    {sheet && <Sheet title="Cari kamar" onClose={() => setSheet(false)} foot={<><button type="button" className="text" onClick={() => setStay(emptyStay)}>Hapus semua</button><button type="button" className="btn moon" disabled={Boolean(stay.from && !stay.to)} onClick={submit}><Icon name="search" size={18} />{stay.from && !stay.to ? 'Pilih tanggal pulang' : 'Cari'}</button></>}>
-      <section><h3>Tujuan</h3><Cities cities={cities} value={stay.city} onPick={(city) => change({ city })} /></section>
-      <section><h3>Tanggal{dates && <small>{dates}</small>}</h3><Calendar stay={stay} months={1} onChange={change} /></section>
-      <section><h3>Tamu dan kamar</h3><Guests stay={stay} onChange={change} /></section>
+    {tiles ? <div className="tiles">
+      <button type="button" className="tile-city" onClick={() => setSheet('city')}><Icon name="pin" size={20} /><span><small>Tujuan</small><b>{stay.city || 'Semua tujuan'}</b></span></button>
+      <button type="button" onClick={() => setSheet('dates')}><Icon name="calendar" size={20} /><b>Tanggal</b><small>{dates || 'Pilih tanggal'}</small></button>
+      <button type="button" onClick={() => setSheet('guests')}><Icon name="user" size={20} /><b>Tamu</b><small>{guestText(stay)}</small></button>
+      <button type="button" className="tile-go" onClick={submit}><Icon name="search" size={24} />Cari</button>
+    </div> : <button type="button" className="search-mini" onClick={() => setSheet('all')}><Icon name="search" size={20} /><span><b>{stay.city || 'Mau menginap di mana?'}</b><small>{dates || 'Pilih tanggal'} · {guestText(stay)}</small></span></button>}
+    {sheet && <Sheet title="Cari kamar" onClose={() => setSheet(null)} foot={<><button type="button" className="text" onClick={() => change(sheet === 'all' ? emptyStay : sheet === 'dates' ? { from: '', to: '' } : sheet === 'guests' ? { adults: emptyStay.adults, children: emptyStay.children, rooms: emptyStay.rooms } : { city: '' })}>{sheet === 'all' ? 'Hapus semua' : 'Hapus pilihan'}</button><button type="button" className="btn moon" disabled={Boolean(stay.from && !stay.to)} onClick={sheet === 'all' ? submit : () => setSheet(null)}>{stay.from && !stay.to ? 'Pilih tanggal pulang' : sheet === 'all' ? 'Cari' : 'Selesai'}</button></>}>
+      {(sheet === 'all' || sheet === 'city') && <section><h3>Tujuan</h3><Cities cities={cities} value={stay.city} onPick={(city) => { change({ city }); if (sheet === 'city') setSheet(null); }} /></section>}
+      {(sheet === 'all' || sheet === 'dates') && <section><h3>Tanggal{dates && <small>{dates}</small>}</h3><Calendar stay={stay} months={1} onChange={change} /></section>}
+      {(sheet === 'all' || sheet === 'guests') && <section><h3>Tamu dan kamar</h3><Guests stay={stay} onChange={change} /></section>}
     </Sheet>}
   </>;
   const seg = (p: Part, label: string, value: string, empty: string) => <button type="button" className="seg" aria-expanded={part === p} onClick={() => setPart(part === p ? null : p)}><b>{label}</b><span className={value ? '' : 'dim'}>{value || empty}</span></button>;

@@ -11,7 +11,10 @@ npm ci
 npm run dev        # http://localhost:5175
 npm test
 npm run build      # hasil di dist/
+npm run build:contoh   # hotel contoh, tanpa PMS
 ```
+
+`build:contoh` dipakai selama belum ada hotel yang berjualan: hotel, harga, dan fotonya dari `src/demo.ts` dan `src/contoh/`, dengan pita "Contoh tampilan" di atas. Memesan di sana tidak mengirim apa pun. `npm run build` tidak membawa data itu.
 
 ## Memasang ke server
 
@@ -29,6 +32,10 @@ npm run build      # hasil di dist/
 
 - Harga dihitung PMS, termasuk pajak. Situs mengirim total yang dilihat tamu; PMS menolak bila harganya sudah berubah.
 - Peramban membuat kunci acak untuk tiap pesanan. Kunci itu mencegah pesanan ganda dan menjadi tautan bukti pemesanan, jadi jangan dicatat atau dikirim ke pihak lain.
+
+## Foto
+
+Foto beranda dan foto hotel contoh berlisensi CC BY 2.0, diambil dari dataset Open Images. Nama fotografer wajib tampil dan ada di `/kredit-foto`; foto baru perlu ditambahkan ke sana (`src/main.tsx` atau `src/contoh/kredit.json`).
 
 ## Batasan yang diketahui
 

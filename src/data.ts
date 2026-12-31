@@ -1,4 +1,5 @@
 // Semua data berasal dari API publik PMS (/v1/public). Uang berupa bilangan bulat rupiah, sudah termasuk pajak dan layanan.
+import { demo } from './mode.ts';
 import { stayParams, type Stay } from './stay.ts';
 
 export type Category = 'pantai' | 'gunung' | 'sawah' | 'kota' | 'warisan';
@@ -42,9 +43,10 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 /** Data yang tidak ada menjadi null; kegagalan lain tetap dilempar. */
 const orNull = <T>(p: Promise<T>) => p.catch((e) => { if (e instanceof ApiError && e.code === 'not_found') return null; throw e; });
 
-export const search = (stay: Stay) => call<{ cities: string[]; hotels: Hit[] }>(`/hotels?${stayParams(stay, true)}`);
-export const getHotel = (slug: string, stay: Stay) => orNull(call<Hotel>(`/hotels/${encodeURIComponent(slug)}?${stayParams(stay, false)}`));
+type Found = { cities: string[]; hotels: Hit[] };
+export const search = (stay: Stay): Promise<Found> => demo ? demo().then((d) => d.search(stay)) : call<Found>(`/hotels?${stayParams(stay, true)}`);
+export const getHotel = (slug: string, stay: Stay): Promise<Hotel | null> => demo ? demo().then((d) => d.getHotel(slug, stay)) : orNull(call<Hotel>(`/hotels/${encodeURIComponent(slug)}?${stayParams(stay, false)}`));
 export const book = (slug: string, body: object) => call<Booking>(`/hotels/${encodeURIComponent(slug)}/bookings`, body);
-export const getBooking = (token: string) => orNull(call<Booking>('/bookings/view', { token }));
+export const getBooking = (token: string): Promise<Booking | null> => demo ? Promise.resolve(null) : orNull(call<Booking>('/bookings/view', { token }));
 export const cancelBooking = (token: string) => call<Booking>('/bookings/cancel', { token });
 export const newToken = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

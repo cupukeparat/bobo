@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
     "build": "tsc --noEmit && vite build",
-    "build:pratinjau": "vite build --mode pratinjau --outDir dist-pratinjau --base ./",
     "preview": "vite preview --port 5175"
   },
   "dependencies": {

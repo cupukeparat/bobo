@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { cities } from './data.ts';
 import { addDays, dateFull, dateLong, dayMonth, monthName, nights, today, weekday } from './format.ts';
 import { Icon } from './icons.tsx';
 import { go } from './router.tsx';
@@ -37,12 +36,12 @@ function Counter({ label, hint, value, min, max, onChange }: { label: string; hi
 export function Guests({ stay, onChange }: { stay: Stay; onChange: (s: Partial<Stay>) => void }) {
   return <div className="guests">
     <Counter label="Dewasa" value={stay.adults} min={1} max={MAX_ADULTS} onChange={(adults) => onChange({ adults, rooms: Math.min(stay.rooms, adults) })} />
-    <Counter label="Anak" hint="Umur dan tarif anak mengikuti aturan hotel" value={stay.children} min={0} max={MAX_CHILDREN} onChange={(children) => onChange({ children })} />
+    <Counter label="Anak" hint="Batas umur mengikuti aturan hotel" value={stay.children} min={0} max={MAX_CHILDREN} onChange={(children) => onChange({ children })} />
     <Counter label="Kamar" value={stay.rooms} min={1} max={Math.min(MAX_ROOMS, stay.adults)} onChange={(rooms) => onChange({ rooms })} />
   </div>;
 }
 
-function Cities({ value, onPick }: { value: string; onPick: (city: string) => void }) {
+function Cities({ cities, value, onPick }: { cities: string[]; value: string; onPick: (city: string) => void }) {
   return <ul className="cities">{['', ...cities].map((c) => <li key={c}><button type="button" aria-pressed={c === value} onClick={() => onPick(c)}>{c || 'Semua tujuan'}{c === value && <Icon name="check" size={18} />}</button></li>)}</ul>;
 }
 
@@ -73,7 +72,7 @@ export function Sheet({ title, onClose, children, foot }: { title: string; onClo
 }
 
 type Part = 'city' | 'dates' | 'guests';
-export function SearchBar({ stay: initial }: { stay: Stay }) {
+export function SearchBar({ stay: initial, cities }: { stay: Stay; cities: string[] }) {
   const [stay, setStay] = useState(initial), [part, setPart] = useState<Part | null>(null), [sheet, setSheet] = useState(false);
   const narrow = useMedia('(max-width: 760px)');
   const ref = useDismiss(part !== null, () => setPart(null));
@@ -87,7 +86,7 @@ export function SearchBar({ stay: initial }: { stay: Stay }) {
   if (narrow) return <>
     <button type="button" className="search-mini" onClick={() => setSheet(true)}><Icon name="search" size={20} /><span><b>{stay.city || 'Mau menginap di mana?'}</b><small>{dates || 'Pilih tanggal'} · {guestText(stay)}</small></span></button>
     {sheet && <Sheet title="Cari kamar" onClose={() => setSheet(false)} foot={<><button type="button" className="text" onClick={() => setStay(emptyStay)}>Hapus semua</button><button type="button" className="btn moon" disabled={Boolean(stay.from && !stay.to)} onClick={submit}><Icon name="search" size={18} />{stay.from && !stay.to ? 'Pilih tanggal pulang' : 'Cari'}</button></>}>
-      <section><h3>Tujuan</h3><Cities value={stay.city} onPick={(city) => change({ city })} /></section>
+      <section><h3>Tujuan</h3><Cities cities={cities} value={stay.city} onPick={(city) => change({ city })} /></section>
       <section><h3>Tanggal{dates && <small>{dates}</small>}</h3><Calendar stay={stay} months={1} onChange={change} /></section>
       <section><h3>Tamu dan kamar</h3><Guests stay={stay} onChange={change} /></section>
     </Sheet>}
@@ -100,7 +99,7 @@ export function SearchBar({ stay: initial }: { stay: Stay }) {
     {seg('guests', 'Tamu', guestText(stay), '')}
     <button type="button" className="btn moon go" onClick={submit}><Icon name="search" size={20} />Cari</button>
     {part && <div className={`panel ${part}`}>
-      {part === 'city' && <Cities value={stay.city} onPick={(city) => { change({ city }); setPart('dates'); }} />}
+      {part === 'city' && <Cities cities={cities} value={stay.city} onPick={(city) => { change({ city }); setPart('dates'); }} />}
       {part === 'dates' && <><Calendar stay={stay} onChange={(d) => { change(d); if (d.to) setPart('guests'); }} />{stay.from && !stay.to && <p className="hint">Sekarang pilih tanggal pulang.</p>}</>}
       {part === 'guests' && <Guests stay={stay} onChange={change} />}
     </div>}

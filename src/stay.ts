@@ -1,4 +1,4 @@
-import { addDays, isDate, nights, today } from './format.ts';
+import { isDate, nights, today } from './format.ts';
 
 export const MAX_NIGHTS = 30, MAX_ADULTS = 16, MAX_CHILDREN = 8, MAX_ROOMS = 8;
 
@@ -34,11 +34,12 @@ export function stayQuery(s: Stay, extra: Record<string, string> = {}): string {
   return text && `?${text}`;
 }
 
-export const stayNights = (s: Stay) => (s.from && s.to ? Array.from({ length: nights(s.from, s.to) }, (_, i) => addDays(s.from, i)) : []);
 export const guestText = (s: Stay) => [`${s.adults} dewasa`, s.children && `${s.children} anak`, `${s.rooms} kamar`].filter(Boolean).join(', ');
 
-/** Anak boleh memakai jatah dewasa yang tersisa, tidak sebaliknya. */
-export function fits(room: { maxAdults: number; maxChildren: number }, s: Stay): boolean {
-  const spare = room.maxAdults * s.rooms - s.adults;
-  return spare >= 0 && s.children <= room.maxChildren * s.rooms + spare;
+/** Bentuk yang dipahami API PMS. */
+export function stayParams(s: Stay, withCity: boolean): string {
+  const q = new URLSearchParams({ adults: String(s.adults), children: String(s.children), rooms: String(s.rooms) });
+  if (withCity && s.city) q.set('city', s.city);
+  if (s.from && s.to) { q.set('arrival', s.from); q.set('departure', s.to); }
+  return q.toString();
 }

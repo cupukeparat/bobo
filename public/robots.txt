@@ -1,2 +1,8 @@
+# Pratinjau tautan boleh diambil, mesin pencari belum.
+User-agent: facebookexternalhit
+User-agent: Twitterbot
+User-agent: TelegramBot
+Allow: /
+
 User-agent: *
 Disallow: /

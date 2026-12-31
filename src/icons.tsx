@@ -9,4 +9,3 @@ const paths = {
 } satisfies Record<Category | Facility | string, string>;
 export type IconName = keyof typeof paths;
 export const Icon = ({ name, size = 24 }: { name: IconName; size?: number }) => <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]} /></svg>;
-export const Moon = () => <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M20.5 21.5A9 9 0 0 1 12 7a9.5 9.5 0 1 0 12.5 12.5 9 9 0 0 1-4 2z" fill="#f7c948" /></svg>;

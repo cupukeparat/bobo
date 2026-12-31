@@ -19,7 +19,7 @@ export function CheckoutPage({ slug }: { slug: string }) {
   const { url, query } = useUrl(), stay = readStay(query), { data, failed, retry } = useLoad(() => getHotel(slug, stay), url);
   const [guest, setGuest] = useState<Guest>({ name: '', phone: '', email: '', notes: '' }), [errors, setErrors] = useState<Partial<Record<keyof Guest, string>>>({}), [done, setDone] = useState(false);
   const doneTitle = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { document.title = 'Lengkapi pesanan | Bobo'; }, []);
+  useEffect(() => { document.title = 'Lengkapi pesanan | bobo'; }, []);
   useEffect(() => { if (done) { scrollTo(0, 0); doneTitle.current?.focus(); } }, [done]);
   if (failed) return <main id="isi"><Failed retry={retry} /></main>;
   if (data === undefined) return <main id="isi"><div className="loading" role="status">Memuat pesanan…</div></main>;

@@ -38,7 +38,7 @@ export function HotelPage({ slug }: { slug: string }) {
   const [dates, setDates] = useState({ from: stay.from, to: stay.to }), [open, setOpen] = useState<'dates' | 'guests' | null>(null), [gallery, setGallery] = useState(false);
   const narrow = useMedia('(max-width: 940px)'), oneMonth = useMedia('(max-width: 760px)'), box = useDismiss(open !== null && !narrow, () => setOpen(null));
   const hotel = data?.hotel;
-  useEffect(() => { if (hotel) document.title = `${hotel.name}, ${hotel.city} | Bobo`; }, [hotel]);
+  useEffect(() => { if (hotel) document.title = `${hotel.name}, ${hotel.city} | bobo`; }, [hotel]);
   if (failed) return <main id="isi"><Failed retry={retry} /></main>;
   if (data === undefined) return <main id="isi"><div className="loading" role="status">Memuat hotel…</div></main>;
   if (!data || !hotel) return <NotFound />;

@@ -56,7 +56,7 @@ export function ListPage({ home }: { home: boolean }) {
   const { url, query } = useUrl(), stay = home ? readStay(new URLSearchParams()) : readStay(query);
   const { data, failed, retry } = useLoad(() => search(stay), url);
   const [category, setCategory] = useState<Category | ''>(''), [filter, setFilter] = useState(noFilter), [draft, setDraft] = useState<Filter | null>(null);
-  useEffect(() => { document.title = home ? 'Bobo, pesan kamar hotel' : `Kamar di ${stay.city || 'semua tujuan'} | Bobo`; }, [home, stay.city]);
+  useEffect(() => { document.title = home ? 'bobo, pesan kamar hotel' : `Kamar di ${stay.city || 'semua tujuan'} | bobo`; }, [home, stay.city]);
   const apply = (f: Filter) => {
     const list = (data ?? []).filter((h) => (!category || h.hotel.category === category) && f.facilities.every((x) => h.hotel.facilities.includes(x)) && (!f.max || night(h) <= f.max));
     // Hotel yang penuh tetap terlihat, tetapi selalu di akhir.
@@ -82,7 +82,7 @@ export function ListPage({ home }: { home: boolean }) {
 
 export function FavoritesPage() {
   const slugs = useFavorites(), stay = readStay(new URLSearchParams()), { data, failed, retry } = useLoad(() => search(stay), 'favorit');
-  useEffect(() => { document.title = 'Favorit | Bobo'; }, []);
+  useEffect(() => { document.title = 'Favorit | bobo'; }, []);
   const hits = data?.filter((h) => slugs.includes(h.hotel.slug));
   return <main id="isi" tabIndex={-1}><div className="result-head"><h1>Favorit</h1><p>Disimpan di perangkat ini saja.</p></div>
     {failed ? <Failed retry={retry} /> : !hits ? <div className="loading" role="status">Memuat hotel…</div> : hits.length ? <Cards hits={hits} stay={stay} /> : <div className="empty"><h2>Belum ada hotel tersimpan</h2><p>Tekan tanda hati di gambar hotel untuk menyimpannya di sini.</p><Link className="btn dark" to="/">Cari hotel</Link></div>}

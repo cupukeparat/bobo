@@ -13,7 +13,7 @@ export function BookingPage({ token }: { token: string }) {
   const { data, failed, retry } = useLoad(() => getBooking(token), token);
   const [changed, setChanged] = useState<Booking>(), [asking, setAsking] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [copied, setCopied] = useState('');
   const b = changed ?? data;
-  useEffect(() => { document.title = b ? `Pesanan ${b.code} | Bobo` : 'Pesanan | Bobo'; if (b) saveBooking({ token, code: b.code, hotel: b.hotel.name, arrival: b.arrival, departure: b.departure }); }, [b, token]);
+  useEffect(() => { document.title = b ? `Pesanan ${b.code} | bobo` : 'Pesanan | bobo'; if (b) saveBooking({ token, code: b.code, hotel: b.hotel.name, arrival: b.arrival, departure: b.departure }); }, [b, token]);
   if (failed) return <main id="isi"><Failed retry={retry} what="Pesanan" /></main>;
   if (b === undefined) return <main id="isi"><Loading text="Memuat pesanan…" /></main>;
   if (!b) return <main id="isi"><div className="empty"><h1>Pesanan tidak ditemukan</h1><p>Periksa lagi tautannya. Tautan harus dibuka utuh.</p><Link className="btn dark" to="/">Kembali ke beranda</Link></div></main>;
@@ -36,7 +36,7 @@ export function BookingPage({ token }: { token: string }) {
 }
 
 export function BookingsPage() {
-  useEffect(() => { document.title = 'Pesanan saya | Bobo'; }, []);
+  useEffect(() => { document.title = 'Pesanan saya | bobo'; }, []);
   const list = savedBookings();
   return <main id="isi" tabIndex={-1} className="receipt"><div className="result-head"><h1>Pesanan saya</h1><p>Pesanan yang dibuat atau dibuka di perangkat ini.</p></div>
     {list.length ? <ul className="saved">{list.map((b) => <li key={b.token}><Link to={`/pesanan/${b.token}`}><b>{b.hotel}</b><span>{dateFull(b.arrival)} – {dateFull(b.departure)}</span><span className="code">{b.code}</span></Link></li>)}</ul>

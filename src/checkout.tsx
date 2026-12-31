@@ -20,7 +20,7 @@ export function CheckoutPage({ slug }: { slug: string }) {
   const [guest, setGuest] = useState<Guest>({ name: '', phone: '', email: '', notes: '' }), [errors, setErrors] = useState<Partial<Record<keyof Guest, string>>>({}), [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
   // Satu kunci untuk satu pesanan: mengirim ulang setelah koneksi putus tidak membuat pesanan kedua.
   const token = useRef('');
-  useEffect(() => { document.title = 'Lengkapi pesanan | Bobo'; }, []);
+  useEffect(() => { document.title = 'Lengkapi pesanan | bobo'; }, []);
   if (failed) return <main id="isi"><Failed retry={retry} /></main>;
   if (hotel === undefined) return <main id="isi"><Loading text="Memuat pesanan…" /></main>;
   if (!hotel) return <NotFound />;
